@@ -1,0 +1,11 @@
+[package]
+name = "megascale-sim"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic multithreaded simulator for million-player Minecraft what-if questions"
+repository = "https://github.com/treztrn-sketch/megascale-sim"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
