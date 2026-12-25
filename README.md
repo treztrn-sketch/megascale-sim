@@ -7,6 +7,8 @@
 A deterministic, multithreaded simulator in Rust with no dependencies. It runs
 1,000,000 players tick by tick, at about 2 billion player-ticks per second on 4 threads.
 
+**[Try it in your browser](https://treztrn-sketch.github.io/megascale-sim/)**: pick the players and gear, see the time.
+
 ## The answer
 
 | Players | Gear | Time to reach bedrock everywhere |
@@ -61,6 +63,9 @@ The simulation and the closed form are separate code, and the tests compare them
 - Without caves, when columns divide evenly between players, they agree to the exact tick.
 - With 20% caves and 100 columns per player, they agree within 2%. With fewer columns per
   player the gap grows, because everyone waits for the unluckiest player to finish.
+
+The web page in `docs/` is a small JavaScript port of the closed form. `node tests/web.mjs`
+checks 270 cases against the Rust command line.
 
 Mining rules come from the [Minecraft Wiki](https://minecraft.wiki/w/Breaking) for Java Edition.
 

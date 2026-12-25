@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long to mine a whole Minecraft world?</title>
+<meta name="description" content="Pick a number of players and their gear, and see how long they need to mine the entire Overworld.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%238f9291' d='M0 0h2v1H0z'/><path fill='%2341434c' d='M0 1h2v1H0z'/></svg>">
+<style>
+:root{--bg:#1b1c21;--panel:#25272e;--line:#41434c;--text:#eceded;--dim:#adb0b8;--stone:#8f9291;--deep:#4a4d59;--accent:#6be3d4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+p{margin:0}
+.dim,footer{color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;margin-top:36px}
+form{display:grid;gap:22px;align-content:start}
+label,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+input[type=text],select{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:inherit;font-size:.92rem;color:inherit;background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#error{color:#ffb0a3;min-height:1.5em;font-size:.92rem}
+#time{font-size:clamp(2.6rem,8vw,4.4rem);font-weight:750;line-height:1.05;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums;margin:4px 0 10px}
+.cores{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px}
+.core{height:300px;display:flex;flex-direction:column;margin-top:8px}
+.core div{padding:8px 12px;overflow:hidden;min-height:34px;transition:flex-grow .35s;flex-basis:0;font-size:.95rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stone{background:var(--stone);color:#15161a}
+.deepslate{background:var(--deep);color:#fff}
+.bed{height:14px;background:repeating-linear-gradient(90deg,#08080a 0 14px,#33343a 14px 22px,#111 22px 40px)}
+#why{margin-top:22px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:.95rem;max-width:70ch}
+a{color:var(--accent)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);gap:32px}.core{height:230px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>How long to mine a whole Minecraft world?</h1>
+<p class="dim">Every block from sea level to bedrock, 60 million blocks wide.</p>
+<div class="grid">
+<form id="form">
+  <div>
+    <label for="players">Players</label>
+    <input id="players" type="text" autocomplete="off" aria-describedby="error">
+    <input id="slider" type="range" min="0" max="10" step="0.01" aria-label="Players, slider">
+    <div class="presets">
+      <button type="button" data-players="1">Just me</button>
+      <button type="button" data-players="1000000">1 million</button>
+      <button type="button" data-players="8300000000">Everyone on Earth</button>
+    </div>
+    <p id="error" role="alert"></p>
+  </div>
+  <div>
+    <label for="pickaxe">Pickaxe</label>
+    <select id="pickaxe">
+      <option value="netherite">Netherite</option><option value="diamond">Diamond</option>
+      <option value="iron">Iron</option><option value="stone">Stone</option><option value="wood">Wood</option>
+    </select>
+  </div>
+  <div class="pair">
+    <div><label for="efficiency">Efficiency</label>
+      <select id="efficiency"><option value="5">V</option><option value="4">IV</option><option value="3">III</option><option value="2">II</option><option value="1">I</option><option value="0">None</option></select></div>
+    <div><label for="haste">Haste beacon</label>
+      <select id="haste"><option value="2">II</option><option value="1">I</option><option value="0">None</option></select></div>
+  </div>
+  <div>
+    <label for="air">Already caves: <span id="airText"></span></label>
+    <input id="air" type="range" min="0" max="50" step="1">
+  </div>
+</form>
+<section aria-label="Result">
+  <div aria-live="polite"><p id="who" class="dim"></p><p id="time"></p><p id="since"></p></div>
+  <div class="cores">
+    <div><strong>Share of blocks</strong><div class="core" id="blocks"></div><div class="bed"></div></div>
+    <div><strong>Share of time</strong><div class="core" id="times"></div><div class="bed"></div></div>
+  </div>
+  <p id="why"></p>
+</section>
+</div>
+<footer>Players mine nonstop. Walking, tool durability, oceans and mountains are left out, and bedrock can't be mined at all. Rules are from the <a href="https://minecraft.wiki/w/Breaking">Minecraft Wiki</a> for Java Edition. The <a href="https://github.com/treztrn-sketch/megascale-sim">code is on GitHub</a>, with a simulator that runs a million players tick by tick. Not affiliated with Mojang or Microsoft.</footer>
+</main>
+<script type="module">
+import { estimate, duration } from "./calc.js";
+const $ = id => document.getElementById(id);
+const MAX = 1e10;
+const fields = ["pickaxe", "efficiency", "haste", "air"];
+let players = 1e6;
+
+function parsePlayers(text) {
+  const m = text.trim().toLowerCase().replace(/[,\s]/g, "").match(/^(\d+\.?\d*)(k|m|b|thousand|million|billion)?$/);
+  if (!m) return null;
+  const n = Math.round(m[1] * ({ k: 1e3, t: 1e3, m: 1e6, b: 1e9 }[m[2]?.[0]] ?? 1));
+  return n >= 1 && n <= MAX ? n : null;
+}
+
+function since({ years, seconds }) {
+  if (seconds < 86400 * 365.25) return "";
+  const now = new Date().getFullYear();
+  const start = now - Math.round(years);
+  if (start > 0) return `To finish today, they'd have started in ${start}.`;
+  if (years < 12000) return `To finish today, they'd have started in ${1 - start} BC.`;
+  const ages = years / 13.8e9;
+  if (ages >= 1) return `That's ${ages.toFixed(1)} times the age of the universe.`;
+  if (years >= 66e6) return "They'd have started while dinosaurs were alive.";
+  return "They'd have started before the last ice age ended.";
+}
+
+function core(el, layers, key) {
+  layers.forEach((l, i) => {
+    const d = el.children[i] ?? el.appendChild(document.createElement("div"));
+    d.className = l.name;
+    d.style.flexGrow = l[key];
+    d.textContent = `${l.name[0].toUpperCase()}${l.name.slice(1)} ${Math.round(l[key] * 100)}%`;
+  });
+}
+
+function render() {
+  const input = { players, pickaxe: $("pickaxe").value, efficiency: +$("efficiency").value, haste: +$("haste").value, air: $("air").value / 100 };
+  const r = estimate(input);
+  const [stone, deep] = r.layers;
+  $("slider").value = Math.log10(players);
+  $("slider").setAttribute("aria-valuetext", players.toLocaleString("en-US"));
+  $("airText").textContent = `${$("air").value}%`;
+  $("who").textContent = players === 1 ? "1 player needs" : `${players.toLocaleString("en-US")} players need`;
+  $("time").textContent = duration(r.seconds);
+  $("since").textContent = since(r).replace(/they'd/i, m => players === 1 ? (m[0] === "T" ? "You'd" : "you'd") : m);
+  core($("blocks"), r.layers, "blockShare");
+  core($("times"), r.layers, "timeShare");
+  const rate = l => `${+l.blocksPerSecond.toFixed(2)} blocks a second`;
+  $("why").textContent = stone.blocksPerSecond === 20
+    ? `Stone breaks instantly with this gear, at ${rate(stone)}. Deepslate doesn't, and drops each player to ${rate(deep)}.`
+    : `Each player mines stone at ${rate(stone)} and deepslate at ${rate(deep)}. Stone breaks instantly only with a diamond or netherite pickaxe, Efficiency V and Haste II.`;
+  history.replaceState(null, "", "#" + new URLSearchParams({ players, ...Object.fromEntries(fields.map(f => [f, $(f).value])) }));
+}
+
+function setPlayers(n) {
+  players = n;
+  $("players").value = n.toLocaleString("en-US");
+  $("error").textContent = "";
+  $("players").removeAttribute("aria-invalid");
+  render();
+}
+
+$("players").addEventListener("input", e => {
+  const n = parsePlayers(e.target.value);
+  $("error").textContent = n ? "" : "Enter a number from 1 to 10 billion, like 5000 or 2.5m.";
+  e.target.toggleAttribute("aria-invalid", !n);
+  if (n) { players = n; render(); }
+});
+$("players").addEventListener("change", e => { const n = parsePlayers(e.target.value); if (n) setPlayers(n); });
+$("slider").addEventListener("input", e => {
+  const n = 10 ** e.target.value;
+  setPlayers(Math.round(+n.toPrecision(2)));
+});
+document.querySelectorAll("[data-players]").forEach(b => b.addEventListener("click", () => setPlayers(+b.dataset.players)));
+fields.forEach(f => $(f).addEventListener("input", render));
+$("form").addEventListener("submit", e => e.preventDefault());
+
+const saved = new URLSearchParams(location.hash.slice(1));
+$("air").value = 0;
+for (const f of fields) {
+  const v = saved.get(f), el = $(f);
+  if (v !== null && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === v))) el.value = v;
+}
+setPlayers(parsePlayers(saved.get("players") ?? "") ?? 1e6);
+</script>
+</body>
+</html>
